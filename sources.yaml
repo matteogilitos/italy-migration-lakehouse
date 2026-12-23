@@ -1,0 +1,6 @@
+sources:
+  istat_comuni:
+    description: Elenco comuni italiani con codici ISTAT, catastali e NUTS
+    url: https://www.istat.it/storage/codici-unita-amministrative/Elenco-comuni-italiani.csv
+    format: csv
+    level: comune

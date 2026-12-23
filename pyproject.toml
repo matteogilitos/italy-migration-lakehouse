@@ -1,0 +1,9 @@
+[project]
+name = "italy-migration-lakehouse"
+version = "0.1.0"
+description = "Lakehouse pipeline on Italian open data"
+requires-python = ">=3.11"
+dependencies = ["pandas", "pyyaml", "requests"]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
