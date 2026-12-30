@@ -9,13 +9,18 @@ How much do income and housing costs explain migration flows between
 provinces, large cities and abroad?
 
 ## Status
-v0.2 - ISTAT municipality list ingested and cleaned into Silver tables. Work in progress.
+v0.3 - ISTAT and MEF income data ingested and cleaned, with a first descriptive analysis. Work in progress.
 
-Done so far:
-- Bronze: download of the ISTAT municipality list (`data/raw`)
-- Silver: `dim_comune` (one row per municipality) and `dim_provincia` (one row per province or equivalent territorial unit)
+- Bronze: ISTAT municipality list, MEF IRPEF income by municipality (tax year 2024)
+- Silver: `dim_comune`, `dim_provincia`, `fact_reddito_comune`
+- Gold: `reddito_provincia` (average income per taxpayer by province), built with DuckDB SQL
 
-Next: MEF income data, ISTAT internal migration data, OMI housing prices.
+Next: migration flows (ISTAT), housing costs (OMI), education and university data, maps.
+
+## First result
+![Average income by province](docs/reddito_provincia.png)
+
+Descriptive only: it says nothing about migration yet.
 
 ## How to run
 Tested on Windows PowerShell 5.1 with Python 3.13.
@@ -25,18 +30,22 @@ git clone https://github.com/matteogilitos/italy-migration-lakehouse.git
 cd italy-migration-lakehouse
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install pandas pyyaml requests pyarrow duckdb
+pip install pandas pyyaml requests pyarrow duckdb matplotlib
 
 python src/ingestion/download_sources.py
 python src/transformations/build_dim_comune.py
 python src/transformations/build_dim_provincia.py
+python src/transformations/build_fact_reddito_comune.py
+python src/analysis/reddito_provincia.py
+python src/analysis/plot_reddito_provincia.py
 ```
 
-Raw and processed data are not stored in the repository (see `.gitignore`).
-They are generated locally in `data/raw` and `data/silver`.
+Data is generated locally in `data/` and is not stored in the repository. Downloads skip existing files (`--force` to redo).
 
 ## Data limitations
-- The ISTAT municipality list reflects the current territorial structure. Municipality mergers and code changes may affect comparisons with older data.
-- The `capoluogo` flag identifies provincial capitals, not "large cities". A population source will be added to define large urban centres.
-- Some provinces have more than one capital (for example Barletta-Andria-Trani), handled with `STRING_AGG` in `sql/dim_provincia.sql`.
-- Joins between sources will use codes, not names, because names differ across sources.
+- MEF income is individual (not household) and refers to the taxpayer's residence, not workplace.
+- The average is per taxpayer with an income, not per resident; values hidden by MEF for privacy are kept as missing, not set to zero.
+- 5,305 taxpayers with a missing or invalid municipality (2024) are excluded.
+- Only tax year 2024 so far; no adjustment for cost of living.
+- ISTAT municipality list reflects the current territorial structure; mergers may affect older data.
+- Sources are joined by codes, not names.
